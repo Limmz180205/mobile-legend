@@ -41,6 +41,7 @@ example
 # generated native folders
 /ios
 /android
+<<<<<<< HEAD
 
 .env
 .env.*
@@ -49,3 +50,5 @@ example
 .env
 node_modules/
 .expo/
+=======
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937

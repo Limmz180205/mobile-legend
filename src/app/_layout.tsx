@@ -71,11 +71,14 @@ function RootLayoutNav() {
       <Stack.Screen name="player/[id]" options={{ title: "Detail Pemain" }} />
       <Stack.Screen name="favorites" options={{ title: "Pemain Favorit" }} />
       <Stack.Screen name="profile" options={{ title: "Profil Saya" }} />
+<<<<<<< HEAD
       <Stack.Screen name="device" options={{ title: "Device Access" }} />
       <Stack.Screen name="camera" options={{ title: "Kamera" }} />
       <Stack.Screen name="document" options={{ title: "Dokumen" }} />
       <Stack.Screen name="location" options={{ title: "GPS" }} />
       <Stack.Screen name="files" options={{ title: "File Saya" }} />
+=======
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
       <Stack.Screen name="notes" options={{ title: "Catatan MLBB" }} />
     </Stack>
   );

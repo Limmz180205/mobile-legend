@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 -- PERINGATAN: skrip lama ini mematikan RLS notes. Jangan jalankan untuk produksi atau data pribadi. Tidak diperlukan untuk Modul 5.
+=======
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
 -- ==============================================================
 -- Jalankan script ini di Supabase SQL Editor:
 -- ==============================================================

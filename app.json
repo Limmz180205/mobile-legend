@@ -33,6 +33,7 @@
           "imageWidth": 76
         }
       ],
+<<<<<<< HEAD
       "expo-secure-store",
       [
         "expo-camera",
@@ -47,6 +48,9 @@
           "locationWhenInUsePermission": "Izinkan MLBB Stats Hub mengakses lokasi saat digunakan."
         }
       ]
+=======
+      "expo-secure-store"
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
     ],
     "experiments": {
       "typedRoutes": true,

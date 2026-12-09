@@ -196,7 +196,11 @@ export default function Index() {
             {/* Navigasi ke halaman Favorit */}
             <Pressable
               style={styles.favLink}
+<<<<<<< HEAD
               onPress={() => router.push("/favorites")}
+=======
+              onPress={() => router.push("/notes")}
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
             >
               <Ionicons name="heart" size={16} color="#f31515" />
               <Text style={styles.favLinkText}>{favorites.length}</Text>
@@ -212,6 +216,7 @@ export default function Index() {
           </View>
         </View>
         <Text style={styles.subtitle}>
+<<<<<<< HEAD
           Aplikasi statistik pemain Mobile Legends (Modul 5: Device Access)
         </Text>
       </View>
@@ -225,6 +230,12 @@ export default function Index() {
         </Pressable>
       </View>
 
+=======
+          Aplikasi statistik pemain Mobile Legends (Modul 4: Supabase Auth & Storage)
+        </Text>
+      </View>
+
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
       {/* Ringkasan Statistik memakai Reusable Component StatCard */}
       <View style={styles.summaryRow}>
         {summary.map((item) => (

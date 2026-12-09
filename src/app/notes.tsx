@@ -5,6 +5,7 @@ import { dialogService } from '../services/dialogService';
 
 export default function NotesScreen() {
     const [text, setText] = useState('');
+<<<<<<< HEAD
     const [saving, setSaving] = useState(false);
 
     const handleSimpan = async () => {
@@ -23,6 +24,23 @@ export default function NotesScreen() {
         } catch (e) {
             dialogService.alert('Gagal', e instanceof Error ? e.message : 'Gagal menyimpan catatan.');
         } finally { setSaving(false); }
+=======
+
+    const handleSimpan = async () => {
+        // Coba insert ke kolom 'content' (default modul), fallback ke 'text' jika nama kolom berbeda
+        let { error } = await supabase.from('notes').insert([{ content: text }]);
+        if (error && (error.code === 'PGRST204' || error.message.includes('column'))) {
+            const fallback = await supabase.from('notes').insert([{ text }]);
+            error = fallback.error;
+        }
+
+        if (error) {
+            dialogService.alert('Gagal', error.message);
+        } else {
+            dialogService.alert('Berhasil', 'Data berhasil disimpan!');
+            setText('');
+        }
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
     };
 
     return (
@@ -34,7 +52,11 @@ export default function NotesScreen() {
                 value={text}
                 onChangeText={setText}
             />
+<<<<<<< HEAD
             <Button title={saving ? "Menyimpan..." : "Simpan"} disabled={saving || !text.trim()} onPress={handleSimpan} color="green" />
+=======
+            <Button title="simpan" onPress={handleSimpan} color="green" />
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
         </View>
     );
 }

@@ -16,7 +16,10 @@ import { Player } from "../constants/types";
 import { useAuth } from "../context/AuthContext";
 import { useFavorites } from "../context/FavoritesContext";
 import { getPlayersFromApi } from "../services/playerService";
+<<<<<<< HEAD
 import { dialogService } from "../services/dialogService";
+=======
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
 import { filterPlayers } from "../utils/helpers";
 
 // ===== SCREEN: PROFIL SAYA (Modul 4: User Info & Sign Out Flow) =====
@@ -47,11 +50,20 @@ export default function Profile() {
 
   const performSignOut = async () => {
     try {
+<<<<<<< HEAD
       const { error } = await signOut();
       if (error) { dialogService.alert("Logout gagal", error.message); return; }
       router.replace("/login");
     } catch (e) {
       dialogService.alert("Logout gagal", e instanceof Error ? e.message : "Coba kembali.");
+=======
+      await signOut();
+    } catch (e) {
+      console.warn("Logout error:", e);
+    } finally {
+      // Mengarahkan kembali ke halaman login (dan Route Guard juga akan memproteksi rute)
+      router.replace("/login");
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
     }
   };
 

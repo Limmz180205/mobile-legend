@@ -145,12 +145,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) {
+<<<<<<< HEAD
         return { error };
+=======
+        console.warn("[Auth] Peringatan saat signOut Supabase:", error.message);
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
       }
       setSession(null);
       setUser(null);
       return { error: null };
     } catch (err: any) {
+<<<<<<< HEAD
+=======
+      setSession(null);
+      setUser(null);
+>>>>>>> 7f168c6b4aa4b1b8108bbf70d0d7cc5438d81937
       return {
         error:
           err instanceof Error ? err : new Error("Gagal melakukan logout"),
