@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Button,
   FlatList,
@@ -17,7 +17,11 @@ import StatCard from "../components/StatCard";
 import { styles } from "../constants/styles";
 import { Player, Role, SummaryItem } from "../constants/types";
 import { useFavorites } from "../context/FavoritesContext";
-import { getPlayersFromApi } from "../services/playerService";
+import { useStats } from "../context/StatsContext";
+import {
+  triggerImpactHaptic,
+  triggerSelectionHaptic,
+} from "../utils/haptics";
 import * as Helper from "../utils/helpers";
 import { getWinRate as hitungWinRate } from "../utils/helpers";
 
@@ -34,59 +38,21 @@ const ROLE_FILTERS: (Role | "All")[] = [
 export default function Index() {
   const router = useRouter();
   const { favorites, toggleFavorite, isFavorite } = useFavorites();
+  const {
+    players: playersData,
+    loading,
+    syncing,
+    error,
+    syncStatus,
+    pendingSync,
+    refreshPlayers,
+  } = useStats();
 
   const appName: string = "MLBB Stats Hub";
   const [search, setSearch] = useState<string>("");
   const [activeRole, setActiveRole] = useState<Role | "All">("All");
 
-  // ===== STATE ASYNCHRONOUS (Modul 3: Lifecycle data fetching) =====
-  const [playersData, setPlayersData] = useState<Player[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState<boolean>(false);
-
   const listRef = useRef<FlatList<Player>>(null);
-
-  /**
-   * Mengambil data dari API menggunakan Promise .then() dan .catch()
-   * (Kriteria Penilaian Modul 3: Menggunakan fungsi .then(), .resolve(), .reject())
-   */
-  const loadPlayers = useCallback(() => {
-    setLoading(true);
-    setError(null);
-
-    getPlayersFromApi()
-      .then((data: Player[]) => {
-        setPlayersData(data);
-        setLoading(false);
-      })
-      .catch((err: Error) => {
-        setError(err.message || "Gagal memuat data dari server");
-        setLoading(false);
-      });
-  }, []);
-
-  // Fetch data saat pertama kali komponen dirender (mount)
-  useEffect(() => {
-    loadPlayers();
-  }, [loadPlayers]);
-
-  /**
-   * Pull-to-refresh menggunakan custom async function & await
-   * (Kriteria Penilaian Modul 3: Custom & Pre-built Async Function)
-   */
-  const onRefresh = async () => {
-    setRefreshing(true);
-    setError(null);
-    try {
-      const freshData = await getPlayersFromApi();
-      setPlayersData(freshData);
-    } catch (err: any) {
-      setError(err?.message || "Gagal menyegarkan data");
-    } finally {
-      setRefreshing(false);
-    }
-  };
 
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -160,7 +126,10 @@ export default function Index() {
     roleChips.push(
       <Pressable
         key={role}
-        onPress={() => setActiveRole(role)}
+        onPress={() => {
+          triggerSelectionHaptic();
+          setActiveRole(role);
+        }}
         style={[styles.chip, isActive && styles.chipActive]}
       >
         <Text
@@ -176,6 +145,16 @@ export default function Index() {
     );
   }
 
+  const syncLabel =
+    syncStatus === "synced" && !pendingSync
+      ? "Supabase + Backup Lokal Aktif"
+      : syncStatus === "table_missing"
+        ? "Backup Lokal Aktif (Setup SQL Supabase)"
+        : "Backup Lokal Aktif (Ketuk untuk Sync)";
+
+  const syncColor =
+    syncStatus === "synced" && !pendingSync ? "#4ade80" : "#fbbf24";
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -184,8 +163,32 @@ export default function Index() {
             <Ionicons name="flash" size={24} color="#facc15" /> {appName}
           </Text>
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            {/* Tombol ke Search Screen khusus (sesuai Modul 3) */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            {/* Tambah Stats Pemain (Create) */}
+            <Pressable
+              style={[
+                styles.favLink,
+                { backgroundColor: "#facc15", borderColor: "#facc15" },
+              ]}
+              onPress={() => router.push("/stats-form")}
+            >
+              <Ionicons name="add" size={16} color="#0b1020" />
+              <Text
+                style={[styles.favLinkText, { color: "#0b1020", marginLeft: 3 }]}
+              >
+                Tambah
+              </Text>
+            </Pressable>
+
+            {/* Backup & Restore */}
+            <Pressable
+              style={[styles.favLink, { backgroundColor: "#1e293b" }]}
+              onPress={() => router.push("/backup")}
+            >
+              <Ionicons name="cloud-done-outline" size={16} color={syncColor} />
+            </Pressable>
+
+            {/* Search Screen */}
             <Pressable
               style={[styles.favLink, { backgroundColor: "#1e293b" }]}
               onPress={() => router.push("/search")}
@@ -193,16 +196,16 @@ export default function Index() {
               <Ionicons name="search" size={16} color="#facc15" />
             </Pressable>
 
-            {/* Navigasi ke halaman Favorit */}
+            {/* Favorit */}
             <Pressable
               style={styles.favLink}
-              onPress={() => router.push("/notes")}
+              onPress={() => router.push("/favorites")}
             >
-              <Ionicons name="heart" size={16} color="#f31515" />
+              <Ionicons name="heart" size={16} color="#ef4444" />
               <Text style={styles.favLinkText}>{favorites.length}</Text>
             </Pressable>
 
-            {/* Navigasi ke halaman Profil Pengguna (Modul 4: Supabase Auth & Logout) */}
+            {/* Profil */}
             <Pressable
               style={[styles.favLink, { backgroundColor: "#1e293b" }]}
               onPress={() => router.push("/profile")}
@@ -211,9 +214,21 @@ export default function Index() {
             </Pressable>
           </View>
         </View>
-        <Text style={styles.subtitle}>
-          Aplikasi statistik pemain Mobile Legends (Modul 4: Supabase Auth & Storage)
-        </Text>
+
+        <Pressable
+          onPress={() => router.push("/backup")}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            marginTop: 6,
+            gap: 6,
+          }}
+        >
+          <Ionicons name="shield-checkmark" size={14} color={syncColor} />
+          <Text style={[styles.subtitle, { marginTop: 0, color: syncColor }]}>
+            {syncLabel}
+          </Text>
+        </Pressable>
       </View>
 
       {/* Ringkasan Statistik memakai Reusable Component StatCard */}
@@ -235,9 +250,9 @@ export default function Index() {
 
       {/* Conditional Rendering State Asynchronous */}
       {loading ? (
-        <Loading message="Mengambil data pemain dari External API..." />
+        <Loading message="Mengambil stats dari Supabase & backup lokal..." />
       ) : error ? (
-        <ErrorMessage message={error} onRetry={loadPlayers} />
+        <ErrorMessage message={error} onRetry={refreshPlayers} />
       ) : (
         <FlatList
           ref={listRef}
@@ -245,8 +260,8 @@ export default function Index() {
           keyExtractor={(item) => String(item.id)}
           refreshControl={
             <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
+              refreshing={syncing}
+              onRefresh={refreshPlayers}
               tintColor="#facc15"
               colors={["#facc15"]}
             />
@@ -256,7 +271,10 @@ export default function Index() {
               player={item}
               isFavorite={isFavorite(item.id)}
               onPress={() => openDetail(item)}
-              onToggleFavorite={() => toggleFavorite(item.id)}
+              onToggleFavorite={() => {
+                triggerImpactHaptic();
+                toggleFavorite(item.id);
+              }}
             />
           )}
           showsVerticalScrollIndicator={false}
@@ -264,7 +282,7 @@ export default function Index() {
             <Text style={styles.emptyText}>Pemain tidak ditemukan 😢</Text>
           }
           ListFooterComponent={
-            <View style={{ marginBottom: 24 }}>
+            <View style={{ marginBottom: 24, gap: 8 }}>
               <Button title="Reset Filter" onPress={resetFilter} />
             </View>
           }

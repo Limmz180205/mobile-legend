@@ -12,34 +12,30 @@ import {
 } from "react-native";
 import Loading from "../components/Loading";
 import { styles } from "../constants/styles";
-import { Player } from "../constants/types";
 import { useAuth } from "../context/AuthContext";
 import { useFavorites } from "../context/FavoritesContext";
-import { getPlayersFromApi } from "../services/playerService";
+import { useStats } from "../context/StatsContext";
+import {
+  DeviceMetadata,
+  getDeviceMetadata,
+} from "../services/deviceInfoService";
+import { triggerWarningHaptic } from "../utils/haptics";
 import { filterPlayers } from "../utils/helpers";
 
-// ===== SCREEN: PROFIL SAYA (Modul 4: User Info & Sign Out Flow) =====
+// ===== SCREEN: PROFIL SAYA (Modul 4 + Modul 5: Device Info) =====
 export default function Profile() {
   const router = useRouter();
   const { user, signOut, authActionLoading } = useAuth();
   const { favorites } = useFavorites();
-
-  const [allPlayers, setAllPlayers] = useState<Player[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const { players: allPlayers, loading, syncStatus } = useStats();
+  const [deviceMeta, setDeviceMeta] = useState<DeviceMetadata | null>(null);
 
   useEffect(() => {
-    getPlayersFromApi()
-      .then((data) => {
-        setAllPlayers(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoading(false);
-      });
+    getDeviceMetadata().then(setDeviceMeta);
   }, []);
 
   const favNames: string = filterPlayers(allPlayers, (p) =>
-    favorites.includes(p.id)
+    favorites.some((f) => String(f) === String(p.id))
   )
     .map((p) => p.name)
     .join(", ");
@@ -56,6 +52,7 @@ export default function Profile() {
   };
 
   const handleSignOut = () => {
+    triggerWarningHaptic();
     if (Platform.OS === "web") {
       const confirmed =
         typeof window !== "undefined"
@@ -179,6 +176,50 @@ export default function Profile() {
         )}
       </View>
 
+      {/* Informasi Perangkat (Modul 5: expo-device) */}
+      <View style={[styles.card, { marginBottom: 16 }]}>
+        <Text
+          style={{
+            color: "#facc15",
+            fontSize: 15,
+            fontWeight: "bold",
+            marginBottom: 8,
+          }}
+        >
+          <Ionicons name="phone-portrait-outline" size={16} color="#facc15" /> Info Perangkat (expo-device)
+        </Text>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Merek / Pabrikan</Text>
+          <Text style={styles.infoValue}>
+            {deviceMeta ? `${deviceMeta.brand} (${deviceMeta.manufacturer})` : "Memuat..."}
+          </Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Model Perangkat</Text>
+          <Text style={styles.infoValue}>{deviceMeta?.modelName ?? "-"}</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Sistem Operasi</Text>
+          <Text style={styles.infoValue}>
+            {deviceMeta ? `${deviceMeta.osName} ${deviceMeta.osVersion}` : "-"}
+          </Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Tipe Perangkat</Text>
+          <Text style={styles.infoValue}>{deviceMeta?.deviceTypeLabel ?? "-"}</Text>
+        </View>
+        <View style={[styles.infoRow, { borderBottomWidth: 0 }]}>
+          <Text style={styles.infoLabel}>Status Hardware</Text>
+          <Text style={[styles.infoValue, { color: deviceMeta?.isRealDevice ? "#4ade80" : "#fbbf24" }]}>
+            {deviceMeta
+              ? deviceMeta.isRealDevice
+                ? "Perangkat Fisik / Web"
+                : "Emulator / Simulator"
+              : "-"}
+          </Text>
+        </View>
+      </View>
+
       {/* Navigasi Cepat */}
       <Link
         href="/favorites"
@@ -188,6 +229,20 @@ export default function Profile() {
       </Link>
 
       <View style={{ marginTop: 20, marginBottom: 40, gap: 12 }}>
+        {/* Tombol Backup & Restore */}
+        <Pressable
+          style={[
+            styles.primaryButton,
+            { flexDirection: "row", gap: 6, flex: 0, paddingVertical: 14, marginRight: 0 },
+          ]}
+          onPress={() => router.push("/backup")}
+        >
+          <Ionicons name="cloud-upload-outline" size={18} color="#0b1020" />
+          <Text style={styles.primaryButtonText}>
+            Backup & Restore Data ({syncStatus === "synced" ? "Tersinkron" : "Lokal"})
+          </Text>
+        </Pressable>
+
         {/* Tombol ke Home */}
         <Pressable
           style={[

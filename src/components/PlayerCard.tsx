@@ -45,7 +45,7 @@ export default function PlayerCard({
                     <Ionicons
                         name={isFavorite ? "heart" : "heart-outline"}
                         size={22}
-                        color={isFavorite ? "#0b0101" : "#94a3b8"}
+                        color={isFavorite ? "#ef4444" : "#94a3b8"}
                     />
                 </Pressable>
 

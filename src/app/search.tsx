@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import ErrorMessage from "../components/ErrorMessage";
 import Loading from "../components/Loading";
@@ -8,47 +8,25 @@ import PlayerCard from "../components/PlayerCard";
 import { styles } from "../constants/styles";
 import { Player } from "../constants/types";
 import { useFavorites } from "../context/FavoritesContext";
-import { getPlayersFromApi } from "../services/playerService";
+import { useStats } from "../context/StatsContext";
 
-// ===== SEARCH SCREEN (Modul 3: Halaman Pencarian Async) =====
+// ===== SEARCH SCREEN (Modul 3 + Live Stats Context) =====
 export default function SearchScreen() {
   const router = useRouter();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { players: allPlayers, loading, error, refreshPlayers } = useStats();
 
   const [query, setQuery] = useState<string>("");
-  const [allPlayers, setAllPlayers] = useState<Player[]>([]);
-  const [filteredPlayers, setFilteredPlayers] = useState<Player[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
-  // Ambil data dari API saat pertama kali masuk ke Search screen
-  useEffect(() => {
-    getPlayersFromApi()
-      .then((data) => {
-        setAllPlayers(data);
-        setFilteredPlayers(data);
-        setLoading(false);
-      })
-      .catch((err: Error) => {
-        setError(err.message || "Gagal memuat data pencarian");
-        setLoading(false);
-      });
-  }, []);
-
-  // Filter dinamis saat query pencarian berubah
-  useEffect(() => {
-    if (!query.trim()) {
-      setFilteredPlayers(allPlayers);
-    } else {
-      const lower = query.toLowerCase();
-      const filtered = allPlayers.filter(
-        (p) =>
-          p.name.toLowerCase().includes(lower) ||
-          p.mainHero.toLowerCase().includes(lower) ||
-          p.team.toLowerCase().includes(lower)
-      );
-      setFilteredPlayers(filtered);
-    }
+  const filteredPlayers = useMemo(() => {
+    if (!query.trim()) return allPlayers;
+    const lower = query.toLowerCase();
+    return allPlayers.filter(
+      (p) =>
+        p.name.toLowerCase().includes(lower) ||
+        p.mainHero.toLowerCase().includes(lower) ||
+        p.team.toLowerCase().includes(lower)
+    );
   }, [query, allPlayers]);
 
   const openDetail = (p: Player) => {
@@ -97,7 +75,7 @@ export default function SearchScreen() {
       {loading ? (
         <Loading message="Menyiapkan data pencarian..." />
       ) : error ? (
-        <ErrorMessage message={error} />
+        <ErrorMessage message={error} onRetry={refreshPlayers} />
       ) : (
         <FlatList
           data={filteredPlayers}
@@ -120,4 +98,3 @@ export default function SearchScreen() {
     </View>
   );
 }
-

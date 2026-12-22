@@ -1,13 +1,29 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  Alert,
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import ErrorMessage from "../../components/ErrorMessage";
 import Loading from "../../components/Loading";
 import { styles } from "../../constants/styles";
 import { DetailTab, Player } from "../../constants/types";
 import { useFavorites } from "../../context/FavoritesContext";
-import { getPlayerByIdFromApi } from "../../services/playerService";
+import { useStats } from "../../context/StatsContext";
+import { dialogService } from "../../services/dialogService";
+import { getPlayerStatById } from "../../services/playerStatsService";
+import {
+  triggerImpactHaptic,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+  triggerWarningHaptic,
+} from "../../utils/haptics";
 import {
   getGrade,
   getKDA,
@@ -20,35 +36,47 @@ export default function PlayerDetail() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
   const router = useRouter();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { players, removePlayer, syncing } = useStats();
 
-  // State asynchronous untuk data detail
-  const [player, setPlayer] = useState<Player | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
+  const contextPlayer = useMemo(
+    () => players.find((p) => String(p.id) === String(id)) ?? null,
+    [players, id]
+  );
+
+  const [fetchedPlayer, setFetchedPlayer] = useState<Player | null>(null);
+  const [loading, setLoading] = useState<boolean>(!contextPlayer);
   const [error, setError] = useState<string | null>(null);
 
   const activeTab: DetailTab = tab === "profile" ? "profile" : "stats";
 
-  // Ambil detail player dari API secara asynchronous berdasarkan ID
   useEffect(() => {
-    if (!id) return;
+    if (!id || contextPlayer) {
+      return;
+    }
 
-    setLoading(true);
-    setError(null);
-
-    getPlayerByIdFromApi(id)
+    let active = true;
+    getPlayerStatById(String(id))
       .then((data) => {
+        if (!active) return;
         if (!data) {
           setError("Pemain tidak ditemukan");
         } else {
-          setPlayer(data);
+          setFetchedPlayer(data);
         }
         setLoading(false);
       })
       .catch((err: Error) => {
+        if (!active) return;
         setError(err.message || "Gagal mengambil detail pemain");
         setLoading(false);
       });
-  }, [id]);
+
+    return () => {
+      active = false;
+    };
+  }, [id, contextPlayer]);
+
+  const player = contextPlayer ?? fetchedPlayer;
 
   const stats = useMemo(() => {
     if (!player) return null;
@@ -66,19 +94,45 @@ export default function PlayerDetail() {
   };
 
   const switchTab = (t: DetailTab) => {
+    triggerSelectionHaptic();
     router.setParams({ tab: t });
   };
 
-  if (loading) {
+  const performDelete = async () => {
+    if (!player) return;
+    const res = await removePlayer(String(player.id));
+    await triggerSuccessHaptic();
+    dialogService.alert("Dihapus", res.message);
+    handleBack();
+  };
+
+  const handleDelete = () => {
+    if (!player) return;
+    triggerWarningHaptic();
+    const msg = `Hapus stats "${player.name}"? Snapshot backup otomatis dibuat sebelum penghapusan agar data tetap bisa dipulihkan.`;
+
+    if (Platform.OS === "web") {
+      if (typeof window === "undefined" || window.confirm(msg)) {
+        performDelete();
+      }
+    } else {
+      Alert.alert("Hapus Stats Pemain", msg, [
+        { text: "Batal", style: "cancel" },
+        { text: "Hapus", style: "destructive", onPress: performDelete },
+      ]);
+    }
+  };
+
+  if (loading && !player) {
     return (
       <View style={[styles.detailContainer, { justifyContent: "center" }]}>
         <Stack.Screen options={{ title: "Memuat Detail..." }} />
-        <Loading message="Mengambil data detail pemain dari server..." />
+        <Loading message="Mengambil data detail pemain dari Supabase..." />
       </View>
     );
   }
 
-  if (error || !player || !stats) {
+  if ((error && !player) || !player || !stats) {
     return (
       <View style={[styles.detailContainer, { justifyContent: "center" }]}>
         <Stack.Screen options={{ title: "Pemain Tidak Ditemukan" }} />
@@ -113,12 +167,19 @@ export default function PlayerDetail() {
         ];
 
   return (
-    <ScrollView style={styles.detailContainer}>
+    <ScrollView
+      style={styles.detailContainer}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
       <Stack.Screen options={{ title: player.name }} />
 
       <View style={styles.detailHeader}>
         <Image
-          source={{ uri: player.avatar || `https://picsum.photos/seed/${player.name}/200` }}
+          source={{
+            uri:
+              player.avatar ||
+              `https://picsum.photos/seed/${player.name}/200`,
+          }}
           style={styles.detailAvatar}
         />
         <Text style={styles.detailName}>{player.name}</Text>
@@ -129,11 +190,17 @@ export default function PlayerDetail() {
 
       <View style={styles.tabRow}>
         <Pressable
-          style={[styles.tabButton, activeTab === "stats" && styles.tabButtonActive]}
+          style={[
+            styles.tabButton,
+            activeTab === "stats" && styles.tabButtonActive,
+          ]}
           onPress={() => switchTab("stats")}
         >
           <Text
-            style={[styles.tabText, activeTab === "stats" && styles.tabTextActive]}
+            style={[
+              styles.tabText,
+              activeTab === "stats" && styles.tabTextActive,
+            ]}
           >
             Statistik
           </Text>
@@ -158,7 +225,9 @@ export default function PlayerDetail() {
 
       {activeTab === "stats" && (
         <View>
-          <Text style={styles.infoLabel}>Win Rate: {stats.winRate.toFixed(1)}%</Text>
+          <Text style={styles.infoLabel}>
+            Win Rate: {stats.winRate.toFixed(1)}%
+          </Text>
           <View style={styles.progressTrack}>
             <View
               style={{
@@ -178,18 +247,57 @@ export default function PlayerDetail() {
         </View>
       ))}
 
+      {/* CRUD Actions: Edit & Delete */}
       <View style={styles.actionRow}>
         <Pressable
           style={styles.primaryButton}
-          onPress={() => toggleFavorite(player.id)}
+          onPress={() =>
+            router.push({
+              pathname: "/stats-form",
+              params: { id: String(player.id) },
+            })
+          }
+          disabled={syncing}
+        >
+          <Ionicons name="create-outline" size={18} color="#0b1020" />
+          <Text style={styles.primaryButtonText}>Edit Stats</Text>
+        </Pressable>
+
+        <Pressable
+          style={[
+            styles.secondaryButton,
+            {
+              flexDirection: "row",
+              gap: 6,
+              borderColor: "#ef4444",
+              backgroundColor: "rgba(239, 68, 68, 0.14)",
+            },
+          ]}
+          onPress={handleDelete}
+          disabled={syncing}
+        >
+          <Ionicons name="trash-outline" size={18} color="#ef4444" />
+          <Text style={[styles.secondaryButtonText, { color: "#ef4444" }]}>
+            Hapus
+          </Text>
+        </Pressable>
+      </View>
+
+      <View style={[styles.actionRow, { marginTop: 10 }]}>
+        <Pressable
+          style={[styles.secondaryButton, { flexDirection: "row", gap: 6, marginRight: 8 }]}
+          onPress={() => {
+            triggerImpactHaptic();
+            toggleFavorite(player.id);
+          }}
         >
           <Ionicons
             name={fav ? "heart" : "heart-outline"}
             size={18}
-            color={fav ? "#ef4444" : "#0b1020"}
+            color={fav ? "#ef4444" : "#cbd5e1"}
           />
-          <Text style={styles.primaryButtonText}>
-            {fav ? "Hapus Favorit" : "Tambah Favorit"}
+          <Text style={styles.secondaryButtonText}>
+            {fav ? "Hapus Favorit" : "Favorit"}
           </Text>
         </Pressable>
 

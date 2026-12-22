@@ -46,4 +46,43 @@ export interface FavoritesContextType {
   favorites: (string | number)[];
   toggleFavorite: (id: string | number) => void;
   isFavorite: (id: string | number) => boolean;
+  setFavoritesList: (ids: (string | number)[]) => void;
+}
+
+// ===== CRUD & BACKUP TYPES (Supabase + Local Backup) =====
+export interface PlayerInput {
+  name: string;
+  team: string;
+  role: Role;
+  mainHero: string;
+  rank: Rank;
+  matches: number;
+  wins: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  badge?: string;
+  avatar?: string;
+}
+
+export type SyncStatus = "synced" | "local_only" | "offline" | "table_missing";
+
+export interface BackupSnapshot {
+  id: string;
+  label: string;
+  source: "local" | "cloud";
+  createdAt: string;
+  totalPlayers: number;
+  players: Player[];
+  favorites: string[];
+}
+
+export interface ExportBackupPayload {
+  version: number;
+  app: string;
+  exportedAt: string;
+  userEmail?: string;
+  deviceInfo?: string;
+  players: Player[];
+  favorites: string[];
 }
