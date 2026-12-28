@@ -1,0 +1,18 @@
+node_modules/
+.expo/
+dist/
+web-build/
+.git/
+android/
+ios/
+*.tsbuildinfo
+npm-debug.*
+.env*.local
+# Keep Admin/FCM service-account secrets outside this project!
+*firebase-adminsdk*.json
+service-account*.json
+*.pem
+*.p12
+*.jks
+*.p8
+*.key
