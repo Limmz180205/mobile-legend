@@ -1,91 +1,59 @@
-import { CameraType, CameraView, useCameraPermissions } from "expo-camera";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import { useFocusEffect } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { useCallback, useRef, useState } from 'react';
+import { Image, Linking, View } from 'react-native';
+import { DeviceButton, DeviceBusy, DeviceMessage, DevicePage } from '../components/DeviceUI';
+import { uploadDeviceFile } from '../services/deviceStorage';
 
 export default function CameraScreen() {
-    const [permission, requestPermission] = useCameraPermissions();
-    const [facing, setFacing] = useState<CameraType>("back");
+  const [permission, requestPermission] = useCameraPermissions();
+  const [facing, setFacing] = useState<CameraType>('back');
+  const [ready, setReady] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [uploaded, setUploaded] = useState(false);
+  const [message, setMessage] = useState('');
+  const camera = useRef<CameraView>(null);
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => { setFocused(false); setReady(false); }; }, []));
 
-    function toggleCameraFacing() {
-        setFacing((current) => (current === "back" ? "front" : "back"));
-    }
-
-    if (!permission) {
-        return (
-            <View style={styles.permissionContainer}>
-                <Text style={styles.permissionText}>Memeriksa permission kamera...</Text>
-            </View>
-        );
-    }
-
-    if (!permission.granted) {
-        return (
-            <View style={styles.permissionContainer}>
-                <Text style={styles.permissionText}>
-                    Aplikasi membutuhkan akses kamera
-                </Text>
-                <Pressable style={styles.permissionButton} onPress={requestPermission}>
-                    <Text style={styles.buttonText}>Izinkan Kamera</Text>
-                </Pressable>
-            </View>
-        );
-    }
-
-    return (
-        <View style={styles.container}>
-            <CameraView style={styles.camera} facing={facing} />
-            <View style={styles.controls}>
-                <Pressable style={styles.switchButton} onPress={toggleCameraFacing}>
-                    <Text style={styles.buttonText}>Ganti Kamera</Text>
-                </Pressable>
-            </View>
-        </View>
-    );
+  async function capture() {
+    if (!camera.current || !ready || busy) return;
+    setBusy(true); setMessage('');
+    try {
+      const result = await camera.current.takePictureAsync({ quality: 0.65 });
+      if (!result?.uri) throw new Error('Foto tidak tersedia.');
+      setPhoto(result.uri); setUploaded(false); setReady(false);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Gagal mengambil foto.'); }
+    finally { setBusy(false); }
+  }
+  async function upload() {
+    if (!photo || uploaded || busy) return;
+    setBusy(true); setMessage('');
+    try {
+      const path = await uploadDeviceFile(photo, 'match.jpg', 'image/jpeg', 'camera');
+      setUploaded(true); setMessage(`Foto berhasil disimpan: ${path}`);
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'Upload gagal.'); }
+    finally { setBusy(false); }
+  }
+  return <DevicePage title="Kamera Pertandingan">
+    {!permission ? <DeviceBusy /> : !permission.granted ? <>
+      <DeviceMessage>Izinkan kamera untuk mengambil foto pertandingan.</DeviceMessage>
+      <DeviceButton title={permission.canAskAgain ? 'Izinkan Kamera' : 'Buka Pengaturan Izin'} onPress={() => { void (permission.canAskAgain ? requestPermission() : Linking.openSettings()).catch(() => setMessage('Tidak dapat membuka izin kamera.')); }} />
+    </> : photo ? <>
+      <Image source={{ uri: photo }} style={{ width: '100%', height: 320, borderRadius: 12 }} resizeMode="contain" />
+      <DeviceButton title={uploaded ? 'Foto sudah tersimpan' : 'Upload ke Supabase'} onPress={upload} disabled={busy || uploaded} />
+      <DeviceButton title="Ambil ulang foto" disabled={busy} onPress={() => { setPhoto(null); setReady(false); setUploaded(false); setMessage(''); }} />
+    </> : <>
+      <View style={{ height: 360, overflow: 'hidden', borderRadius: 12 }}>
+        {focused && <CameraView key={facing} ref={camera} style={{ flex: 1 }} facing={facing} onCameraReady={() => setReady(true)} onMountError={e => { setReady(false); setMessage(e.message); }} />}
+      </View>
+      <DeviceButton title="Ganti Kamera Depan / Belakang" disabled={busy} onPress={() => { setReady(false); setFacing(old => old === 'back' ? 'front' : 'back'); }} />
+      <DeviceButton title="Ambil Foto" disabled={!ready || busy || !focused} onPress={capture} />
+    </>}
+    {busy && <DeviceBusy />}
+    {!!message && <DeviceMessage>{message}</DeviceMessage>}
+  </DevicePage>;
 }
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: "#000000",
-    },
-    camera: {
-        flex: 1,
-    },
-    controls: {
-        position: "absolute",
-        bottom: 40,
-        left: 24,
-        right: 24,
-        alignItems: "center",
-    },
-    switchButton: {
-        backgroundColor: "#1f1f1f",
-        paddingVertical: 14,
-        paddingHorizontal: 28,
-        borderRadius: 10,
-    },
-    permissionContainer: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 24,
-        backgroundColor: "#f5f5f5",
-    },
-    permissionText: {
-        fontSize: 16,
-        color: "#222222",
-        marginBottom: 16,
-        textAlign: "center",
-    },
-    permissionButton: {
-        backgroundColor: "#1f1f1f",
-        paddingVertical: 14,
-        paddingHorizontal: 24,
-        borderRadius: 10,
-    },
-    buttonText: {
-        color: "#ffffff",
-        fontSize: 16,
-        fontWeight: "600",
-    },
-});
