@@ -188,6 +188,14 @@ export default function Index() {
               <Ionicons name="cloud-done-outline" size={16} color={syncColor} />
             </Pressable>
 
+            {/* Pusat Notifikasi (Modul 6) */}
+            <Pressable
+              style={[styles.favLink, { backgroundColor: "#1e293b" }]}
+              onPress={() => router.push("notifications")}
+            >
+              <Ionicons name="notifications-outline" size={16} color="#38bdf8" />
+            </Pressable>
+
             {/* Search Screen */}
             <Pressable
               style={[styles.favLink, { backgroundColor: "#1e293b" }]}
@@ -214,7 +222,6 @@ export default function Index() {
             </Pressable>
           </View>
         </View>
-
         <Pressable
           onPress={() => router.push("/backup")}
           style={{
@@ -230,7 +237,6 @@ export default function Index() {
           </Text>
         </Pressable>
       </View>
-
       {/* Ringkasan Statistik memakai Reusable Component StatCard */}
       <View style={styles.summaryRow}>
         {summary.map((item) => (

@@ -4,6 +4,7 @@ import { View } from "react-native";
 import Loading from "../components/Loading";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { FavoritesProvider } from "../context/FavoritesContext";
+import { NotificationProvider } from "../context/NotificationContext";
 import { StatsProvider } from "../context/StatsContext";
 
 function RootLayoutNav() {
@@ -76,6 +77,28 @@ function RootLayoutNav() {
         name="backup"
         options={{ title: "Backup & Restore Data" }}
       />
+      <Stack.Screen name="device" options={{ title: "Device Access" }} />
+      <Stack.Screen name="camera" options={{ title: "Kamera" }} />
+      <Stack.Screen name="document" options={{ title: "Dokumen" }} />
+      <Stack.Screen name="location" options={{ title: "GPS" }} />
+      <Stack.Screen name="files" options={{ title: "File Saya" }} />
+      <Stack.Screen name="notes" options={{ title: "Catatan MLBB" }} />
+      <Stack.Screen
+        name="notifications"
+        options={{ title: "Pusat Notifikasi (Modul 6)" }}
+      />
+      <Stack.Screen
+        name="local"
+        options={{ title: "Notifikasi Lokal & Terjadwal" }}
+      />
+      <Stack.Screen
+        name="push"
+        options={{ title: "Token & Remote Push" }}
+      />
+      <Stack.Screen
+        name="alert-monitor"
+        options={{ title: "Monitor Kondisi Win Rate" }}
+      />
     </Stack>
   );
 }
@@ -86,7 +109,9 @@ export default function RootLayout() {
     <AuthProvider>
       <FavoritesProvider>
         <StatsProvider>
-          <RootLayoutNav />
+          <NotificationProvider>
+            <RootLayoutNav />
+          </NotificationProvider>
         </StatsProvider>
       </FavoritesProvider>
     </AuthProvider>

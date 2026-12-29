@@ -145,14 +145,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) {
-        console.warn("[Auth] Peringatan saat signOut Supabase:", error.message);
+        return { error };
       }
       setSession(null);
       setUser(null);
       return { error: null };
     } catch (err: any) {
-      setSession(null);
-      setUser(null);
       return {
         error:
           err instanceof Error ? err : new Error("Gagal melakukan logout"),

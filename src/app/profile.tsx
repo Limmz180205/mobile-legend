@@ -20,6 +20,7 @@ import {
   getDeviceMetadata,
 } from "../services/deviceInfoService";
 import { triggerWarningHaptic } from "../utils/haptics";
+import { dialogService } from "../services/dialogService";
 import { filterPlayers } from "../utils/helpers";
 
 // ===== SCREEN: PROFIL SAYA (Modul 4 + Modul 5: Device Info) =====
@@ -42,12 +43,11 @@ export default function Profile() {
 
   const performSignOut = async () => {
     try {
-      await signOut();
-    } catch (e) {
-      console.warn("Logout error:", e);
-    } finally {
-      // Mengarahkan kembali ke halaman login (dan Route Guard juga akan memproteksi rute)
+      const { error } = await signOut();
+      if (error) { dialogService.alert("Logout gagal", error.message); return; }
       router.replace("/login");
+    } catch (e) {
+      dialogService.alert("Logout gagal", e instanceof Error ? e.message : "Coba kembali.");
     }
   };
 
@@ -240,6 +240,20 @@ export default function Profile() {
           <Ionicons name="cloud-upload-outline" size={18} color="#0b1020" />
           <Text style={styles.primaryButtonText}>
             Backup & Restore Data ({syncStatus === "synced" ? "Tersinkron" : "Lokal"})
+          </Text>
+        </Pressable>
+
+        {/* Tombol Pusat Notifikasi (Modul 6) */}
+        <Pressable
+          style={[
+            styles.secondaryButton,
+            { flexDirection: "row", gap: 6, flex: 0, paddingVertical: 14, cursor: "pointer" },
+          ]}
+          onPress={() => router.push("/notifications")}
+        >
+          <Ionicons name="notifications-outline" size={18} color="#38bdf8" />
+          <Text style={[styles.secondaryButtonText, { color: "#38bdf8" }]}>
+            Notifikasi & Token Push (Modul 6)
           </Text>
         </Pressable>
 

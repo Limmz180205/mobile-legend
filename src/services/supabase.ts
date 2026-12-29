@@ -52,31 +52,12 @@ export const ExpoSecureStoreAdapter = {
   },
 };
 
-// URL dan Anon Key Supabase resmi Anda (hardcoded fallback agar tahan terhadap inlining cache Metro bundler)
-const RAW_SUPABASE_URL = "https://nufrhtdmatqyihpsuxtq.supabase.co";
-const RAW_SUPABASE_KEY = "sb_publishable_TULVbSiXyEe04FFTrjlMYQ_NgO_w2ly";
-
-// Ambil dari env jika valid & bukan placeholder
-const envUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const envKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-
-export const supabaseUrl: string =
-  envUrl && !envUrl.includes("your-project") && envUrl.startsWith("http")
-    ? envUrl
-    : RAW_SUPABASE_URL;
-
-export const supabaseAnonKey: string =
-  envKey && !envKey.includes("your-anon-key") && envKey.length > 20
-    ? envKey
-    : RAW_SUPABASE_KEY;
-
-export const isSupabaseConfigured = (): boolean => {
-  return (
-    Boolean(supabaseUrl) &&
-    !supabaseUrl.includes("your-project") &&
-    Boolean(supabaseAnonKey)
-  );
-};
+// EXPO_PUBLIC_* dapat dibaca aplikasi. Gunakan publishable/anon key saja.
+const envUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+const envKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim();
+export const supabaseUrl = envUrl || "https://your-project.supabase.co";
+export const supabaseAnonKey = envKey || "your-anon-key";
+export const isSupabaseConfigured = () => Boolean(envUrl?.startsWith("https://") && !envUrl.includes("your-project") && envKey && !envKey.includes("your-anon-key") && !envKey.startsWith("sb_secret_"));
 
 // Inisialisasi Supabase Client dengan SecureStore adapter
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {

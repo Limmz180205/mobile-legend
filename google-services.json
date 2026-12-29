@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "666811605037",
+    "project_id": "mobile-legend-a82dc",
+    "storage_bucket": "mobile-legend-a82dc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:666811605037:android:e3cd5399474910052898a4",
+        "android_client_info": {
+          "package_name": "com.umm.mlbbstatshub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD53uLvcFlNoQk-pNLUN-wshyUC8TRhkIQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
